@@ -312,6 +312,30 @@ jobs:
           done
           flutter build apk --release --dart-define=APP_VERSION=$v
           cp build/app/outputs/flutter-apk/app-release.apk ../out/Arman-VPN-Android-universal.apk
+      - name: Verify Android release APKs
+        run: |
+          set -euo pipefail
+          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
+          apkanalyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          test -x "$apksigner"
+          test -x "$apkanalyzer"
+          mapfile -t apks < <(find out -maxdepth 1 -type f -name '*.apk' -print | sort)
+          [ "${#apks[@]}" -eq 4 ] || { echo "::error::expected four Android APKs, found ${#apks[@]}"; exit 1; }
+          for apk in "${apks[@]}"; do
+            "$apksigner" verify --verbose --print-certs "$apk"
+            app_id="$("$apkanalyzer" manifest application-id "$apk")"
+            app_label="$("$apkanalyzer" manifest application-label "$apk")"
+            version_name="$("$apkanalyzer" manifest version-name "$apk")"
+            version_code="$("$apkanalyzer" manifest version-code "$apk")"
+            min_sdk="$("$apkanalyzer" manifest min-sdk "$apk")"
+            target_sdk="$("$apkanalyzer" manifest target-sdk "$apk")"
+            [ "$app_id" = "kenzo.app.mozillavpn" ] || { echo "::error::unexpected application ID in $apk: $app_id"; exit 1; }
+            [ "$app_label" = "MozillaVPN" ] || { echo "::error::unexpected application label in $apk: $app_label"; exit 1; }
+            [ "$version_name" = "1.0.25" ] || { echo "::error::unexpected version name in $apk: $version_name"; exit 1; }
+            [ "$version_code" = "286" ] || { echo "::error::unexpected version code in $apk: $version_code"; exit 1; }
+            [ "$min_sdk" = "24" ] || { echo "::error::unexpected minimum SDK in $apk: $min_sdk"; exit 1; }
+            echo "Verified $apk: appId=$app_id version=$version_name code=$version_code minSdk=$min_sdk targetSdk=$target_sdk"
+          done
       - name: Remove the key
         if: always()
         run: rm -f app/android/release.jks app/android/key.properties

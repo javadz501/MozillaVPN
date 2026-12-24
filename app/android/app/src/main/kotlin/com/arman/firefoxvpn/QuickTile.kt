@@ -1,4 +1,4 @@
-package com.arman.firefoxvpn
+package kenzo.app.mozillavpn
 
 import android.app.PendingIntent
 import android.content.ComponentName

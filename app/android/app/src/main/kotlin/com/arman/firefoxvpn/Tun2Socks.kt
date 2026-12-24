@@ -1,4 +1,4 @@
-package com.arman.firefoxvpn
+package kenzo.app.mozillavpn
 
 import android.os.ParcelFileDescriptor
 

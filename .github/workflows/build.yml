@@ -1,9 +1,9 @@
-# Tests every push and pull request. A tag "v<version>" (the version in
-# app/pubspec.yaml) also builds Windows, macOS, Android, Linux, and the Linux
-# core, and publishes them as a GitHub release under fixed names, which the
-# README's releases/latest/download links and the update manifest fetch.
-# "Run workflow" builds without publishing. The same tag publishes the container image
-# (.github/workflows/docker.yml): the Linux core, not the desktop app.
+# Pushes to the MozillaVPN branch run tests and build all supported platforms.
+# The workflow creates a draft v<version> release, uploads each platform's
+# assets directly to it, then signs checksums and publishes the release.
+# main is reserved for upstream synchronization and is not a build branch.
+# The resulting v<version> tag also builds the Linux core container image
+# (.github/workflows/docker.yml).
 #
 # Secrets for the Android release key (required for a tag):
 #   ANDROID_KEYSTORE_BASE64    the .jks file, base64-encoded
@@ -237,13 +237,9 @@ jobs:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE" ]; then
-            if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-              echo "::error::a release needs the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets"
-              exit 1
-            fi
-            echo "::warning::no release key: the APKs are signed with a debug key"
-            exit 0
+          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::a MozillaVPN release requires ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD"
+            exit 1
           fi
           printf '%s' "$KEYSTORE" | base64 -d > app/android/release.jks
           printf 'storeFile=../release.jks\nstorePassword=%s\nkeyAlias=release\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > app/android/key.properties

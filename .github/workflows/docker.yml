@@ -11,7 +11,9 @@ name: Docker
 
 on:
   push:
+    branches: [MozillaVPN]
     tags: ['v*']
+    paths-ignore: ['**.md', 'docs/images/**', 'docs/screenshots/**', 'docs/readme/**', 'LICENSE']
   workflow_dispatch:
     inputs:
       push:
@@ -47,8 +49,8 @@ jobs:
             echo "go=$go"
             echo "image=$image"
           } >> "$GITHUB_OUTPUT"
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            if [[ "$GITHUB_REF_NAME" != "v$v" ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/* || "$GITHUB_REF" == refs/heads/MozillaVPN ]]; then
+            if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$v" ]]; then
               echo "::error::tag $GITHUB_REF_NAME does not match app/pubspec.yaml ($v)"
               exit 1
             fi

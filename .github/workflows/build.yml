@@ -462,7 +462,7 @@ jobs:
           [ "$(cat /opt/arman-vpn/package)" = deb ]
           [ "$(readlink /usr/bin/arman-vpn)" = /opt/arman-vpn/arman-vpn ]
           test -x /opt/arman-vpn/arman-vpn -a -x /opt/arman-vpn/core/arman-vpn-tun
-          test -f /usr/share/applications/com.arman.firefoxvpn.desktop -a -f /usr/share/icons/hicolor/256x256/apps/arman-vpn.png
+          test -f /usr/share/applications/kenzo.app.mozillavpn.desktop -a -f /usr/share/icons/hicolor/256x256/apps/arman-vpn.png
           got="$(/opt/arman-vpn/core/arman-vpn-core -version)"
           [ "$got" = "$v" ] || { echo "the package's core is $got"; exit 1; }
           sudo apt-get remove -y -qq arman-vpn

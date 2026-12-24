@@ -158,7 +158,7 @@ The Linux core (the proxy and the web panel) is also a container image. A releas
 docker run -d --name arman-vpn --restart unless-stopped \
   -p 10820:10820 -p 127.0.0.1:10810:10810 \
   -v arman-vpn:/var/lib/arman-vpn \
-  ghcr.io/armanlife/arman-vpn-client:latest
+  ghcr.io/javadz501/mozillavpn:latest
 ```
 
 The first start prints a panel login and a proxy login. Accounts and settings stay in the `arman-vpn` volume. See the [Docker guide](docs/DOCKER.md).

@@ -59,7 +59,7 @@ core_tags=''
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 app="$stage/MozillaVPN.app"
-cp -R "$root/app/build/macos/Build/Products/Release/Arman VPN.app" "$app"
+cp -R "$root/app/build/macos/Build/Products/Release/MozillaVPN.app" "$app"
 
 # The core and the TUN service for both processors, one file each.
 for arch in arm64 amd64; do

@@ -44,16 +44,16 @@ tar -xzf "$archive" -C "$work"
 # versions' copies in the user's folder; a package never was one.
 rm -f "$work/arman-vpn/firefox-vpn" "$work/arman-vpn/core/firefox-vpn-core"
 
-cat >"$work/com.arman.firefoxvpn.desktop" <<'EOF'
+cat >"$work/kenzo.app.mozillavpn.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Arman VPN
+Name=MozillaVPN
 Comment=Free VPN through Mozilla's servers
 Exec=/opt/arman-vpn/arman-vpn
 Icon=arman-vpn
 Terminal=false
 Categories=Network;
-StartupWMClass=com.arman.firefoxvpn
+StartupWMClass=kenzo.app.mozillavpn
 EOF
 
 cat >"$work/postinstall.sh" <<'EOF'
@@ -116,8 +116,8 @@ contents:
   - src: /opt/arman-vpn/arman-vpn
     dst: /usr/bin/arman-vpn
     type: symlink
-  - src: $work/com.arman.firefoxvpn.desktop
-    dst: /usr/share/applications/com.arman.firefoxvpn.desktop
+  - src: $work/kenzo.app.mozillavpn.desktop
+    dst: /usr/share/applications/kenzo.app.mozillavpn.desktop
     file_info: {mode: 0644}
   - src: $work/arman-vpn/data/app_icon.png
     dst: /usr/share/icons/hicolor/256x256/apps/arman-vpn.png

@@ -80,16 +80,16 @@ EOF
 chmod 0755 "$dir/AppRun"
 # The desktop entry and icon appimagetool requires; its id is the app's
 # GtkApplication id, so desktops match the window to it.
-cat >"$dir/com.arman.firefoxvpn.desktop" <<'EOF'
+cat >"$dir/kenzo.app.mozillavpn.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Arman VPN
+Name=MozillaVPN
 Comment=Free VPN through Mozilla's servers
 Exec=arman-vpn
 Icon=arman-vpn
 Terminal=false
 Categories=Network;
-StartupWMClass=com.arman.firefoxvpn
+StartupWMClass=kenzo.app.mozillavpn
 EOF
 cp "$dir/arman-vpn/data/app_icon.png" "$dir/arman-vpn.png"
 

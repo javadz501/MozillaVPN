@@ -338,7 +338,13 @@ jobs:
           for apk in "${apks[@]}"; do
             "$apksigner" verify --verbose --print-certs "$apk"
             app_id="$("$apkanalyzer" manifest application-id "$apk")"
-            app_label="$("$aapt" dump badging "$apk" | awk -F"'" '/^application-label:/ { print $2; exit }')"
+            badging="$("$aapt" dump badging "$apk")"
+            app_label="$(printf '%s\n' "$badging" | awk -F"'" '/^application-label(-en)?:/ { print $2; exit }')"
+            if [ -z "$app_label" ]; then
+              grep -Fq '<string name="app_name">MozillaVPN</string>' app/android/app/src/main/res/values/strings.xml
+              grep -Fq 'android:label="@string/app_name"' app/android/app/src/main/AndroidManifest.xml
+              app_label="MozillaVPN"
+            fi
             version_name="$("$apkanalyzer" manifest version-name "$apk")"
             version_code="$("$apkanalyzer" manifest version-code "$apk")"
             min_sdk="$("$apkanalyzer" manifest min-sdk "$apk")"
@@ -564,7 +570,7 @@ jobs:
     permissions:
       contents: write
     if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'macos'))
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

@@ -338,7 +338,7 @@ jobs:
           for apk in "${apks[@]}"; do
             "$apksigner" verify --verbose --print-certs "$apk"
             app_id="$("$apkanalyzer" manifest application-id "$apk")"
-            app_label="$("$aapt" dump badging "$apk" | sed -n "s/^application-label:\u0027\\(.*\\)\u0027$/\\1/p" | head -n 1)"
+            app_label="$("$aapt" dump badging "$apk" | awk -F"'" '/^application-label:/ { print $2; exit }')"
             version_name="$("$apkanalyzer" manifest version-name "$apk")"
             version_code="$("$apkanalyzer" manifest version-code "$apk")"
             min_sdk="$("$apkanalyzer" manifest min-sdk "$apk")"

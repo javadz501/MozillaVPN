@@ -19,8 +19,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
-    tags: ['v*']
+    branches: [MozillaVPN]
     # A change to Markdown or documentation images alone
     # runs nothing; GitHub does not apply this filter to tags, so a release
     # always builds.
@@ -116,11 +115,40 @@ jobs:
           flutter analyze
           flutter test
 
-  windows:
+  release-init:
     needs: test
+    if: github.ref == 'refs/heads/MozillaVPN' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.create.outputs.tag }}
+    steps:
+      - name: Create draft release
+        id: create
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version='${{ needs.test.outputs.version }}'
+          tag="v$version"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::release $tag already exists; refusing to overwrite it"
+            exit 1
+          fi
+          gh release create "$tag" --draft --target "$GITHUB_SHA" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "MozillaVPN $version" \
+            --notes "Build in progress."
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: [test, release-init]
+    permissions:
+      contents: write
     # Built unless the repository variable PLATFORMS (Settings, Secrets and
     # variables, Actions, Variables) is set and leaves it out, e.g. "linux".
-    if: (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'windows'))
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'windows'))
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -165,15 +193,23 @@ jobs:
           New-Item -ItemType Directory out | Out-Null
           Move-Item "dist/Arman-VPN-$v-Windows-x64.zip" out/Arman-VPN-Windows-x64.zip
           Move-Item "dist/Arman-VPN-$v-Windows-Setup-x64.exe" out/Arman-VPN-Windows-Setup-x64.exe
-      - uses: actions/upload-artifact@v7
-        with:
-          name: windows
-          path: out/*
-          if-no-files-found: error
+      - name: Publish Windows release assets
+        if: needs.release-init.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
+        shell: pwsh
+        run: |
+          Get-ChildItem out | ForEach-Object {
+            gh release upload "$env:RELEASE_TAG" $_.FullName --repo "$env:GITHUB_REPOSITORY"
+            if ($LASTEXITCODE -ne 0) { throw 'Windows release asset upload failed' }
+          }
 
   android:
-    needs: test
-    if: (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'android'))
+    needs: [test, release-init]
+    permissions:
+      contents: write
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'android'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -283,15 +319,18 @@ jobs:
       - name: Remove the key
         if: always()
         run: rm -f app/android/release.jks app/android/key.properties
-      - uses: actions/upload-artifact@v7
-        with:
-          name: android
-          path: out/*
-          if-no-files-found: error
+      - name: Publish Android release assets
+        if: needs.release-init.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
+        run: gh release upload "$RELEASE_TAG" out/* --repo "$GITHUB_REPOSITORY"
 
   linux:
-    needs: test
-    if: (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux'))
+    needs: [test, release-init]
+    permissions:
+      contents: write
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -312,15 +351,18 @@ jobs:
           # The key the build profile is built with, when there is one.
           ARMAN_PROFILE_KEY: ${{ secrets.PROFILE_RELAY_KEY }}
         run: bash scripts/build-linux-core.sh
-      - uses: actions/upload-artifact@v7
-        with:
-          name: linux
-          path: dist/arman-vpn-core-linux-*.tar.gz
-          if-no-files-found: error
+      - name: Publish Linux core release assets
+        if: needs.release-init.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
+        run: gh release upload "$RELEASE_TAG" dist/arman-vpn-core-linux-*.tar.gz --repo "$GITHUB_REPOSITORY"
 
   linux-desktop:
-    needs: test
-    if: (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux'))
+    needs: [test, release-init]
+    permissions:
+      contents: write
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux'))
     strategy:
       matrix:
         include:
@@ -442,15 +484,18 @@ jobs:
           mv "dist/Arman-VPN-$v-Linux-$image_arch.AppImage" "out/Arman-VPN-Linux-$image_arch.AppImage"
           mv "dist/Arman-VPN-$v-Linux-${{ matrix.arch }}.deb" "out/Arman-VPN-Linux-${{ matrix.arch }}.deb"
           mv "dist/Arman-VPN-$v-Linux-$image_arch.rpm" "out/Arman-VPN-Linux-$image_arch.rpm"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: linux-desktop-${{ matrix.arch }}
-          path: out/*
-          if-no-files-found: error
+      - name: Publish Linux desktop release assets
+        if: needs.release-init.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
+        run: gh release upload "$RELEASE_TAG" out/* --repo "$GITHUB_REPOSITORY"
 
   macos:
-    needs: test
-    if: (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'macos'))
+    needs: [test, release-init]
+    permissions:
+      contents: write
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'macos'))
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -536,29 +581,24 @@ jobs:
         run: bash scripts/test-update-macos.sh "$RUNNER_TEMP/update-test"
       # Its screenshots and logs; not on a release, which takes every
       # artifact of the run.
-      - uses: actions/upload-artifact@v7
-        if: always() && !startsWith(github.ref, 'refs/tags/v')
-        with:
-          name: macos-update-test
-          path: ${{ runner.temp }}/update-test
-          if-no-files-found: ignore
       - name: Release name
         run: |
           mkdir out
           mv "dist/Arman-VPN-${{ needs.test.outputs.version }}-macOS.dmg" out/Arman-VPN-macOS.dmg
           mv "dist/Arman-VPN-${{ needs.test.outputs.version }}-macOS.tar.gz" out/Arman-VPN-macOS.tar.gz
-      - uses: actions/upload-artifact@v7
-        with:
-          name: macos
-          path: out/*
-          if-no-files-found: error
+      - name: Publish macOS release assets
+        if: needs.release-init.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
+        run: gh release upload "$RELEASE_TAG" out/* --repo "$GITHUB_REPOSITORY"
 
   release:
-    needs: [test, windows, android, linux, linux-desktop, macos]
+    needs: [test, release-init, windows, android, linux, linux-desktop, macos]
     # A platform left out by PLATFORMS is skipped, not failed: the release
     # goes on with the rest. One that failed or was cancelled (no runner
     # took it) holds the release back: re-running it publishes it whole.
-    if: startsWith(github.ref, 'refs/tags/v') && !failure() && !cancelled() && !contains(needs.*.result, 'cancelled')
+    if: needs.release-init.result == 'success' && !failure() && !cancelled() && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -568,10 +608,13 @@ jobs:
         with:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.sum
-      - uses: actions/download-artifact@v8
-        with:
-          path: release
-          merge-multiple: true
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
+        run: |
+          mkdir -p release
+          gh release download "$RELEASE_TAG" --dir release --repo "$GITHUB_REPOSITORY"
       # The files keep their fixed names only. Releases up to 1.0.22 also
       # carried versioned copies (Arman-VPN-<version>-*) and the names
       # before 1.0.9 (Firefox-VPN-*) for the apps of 1.0.14 and earlier,
@@ -606,7 +649,7 @@ jobs:
         working-directory: release
         run: |
           sha256sum * > SHA256SUMS.txt
-          printf '# Arman VPN version: %s\n' "${GITHUB_REF_NAME#v}" >> SHA256SUMS.txt
+          printf '# MozillaVPN version: %s\n' "${{ needs.test.outputs.version }}" >> SHA256SUMS.txt
           cat SHA256SUMS.txt
       # The Windows app installs a new version only when the release key
       # signed this list (core/internal/update): SHA256SUMS.txt.sig.
@@ -634,7 +677,8 @@ jobs:
             bash scripts/release-notes.sh > notes.md
             pre=
           fi
-          gh release create "$GITHUB_REF_NAME" release/* $pre \
+          gh release upload "${{ needs.release-init.outputs.tag }}" release/SHA256SUMS.txt release/SHA256SUMS.txt.sig --repo "$GITHUB_REPOSITORY"
+          gh release edit "${{ needs.release-init.outputs.tag }}" $pre --draft=false \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Arman VPN ${{ needs.test.outputs.version }}" \
+            --title "MozillaVPN ${{ needs.test.outputs.version }}" \
             --notes-file notes.md

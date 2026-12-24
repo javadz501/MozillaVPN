@@ -152,7 +152,7 @@ jobs:
       contents: write
     # Built unless the repository variable PLATFORMS (Settings, Secrets and
     # variables, Actions, Variables) is set and leaves it out, e.g. "linux".
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'windows'))
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'windows')) && !contains(github.event.head_commit.message, '[android-macos-only]')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -329,14 +329,16 @@ jobs:
           set -euo pipefail
           apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
           apkanalyzer="$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer"
+          aapt="$(dirname "$apksigner")/aapt"
           test -x "$apksigner"
           test -x "$apkanalyzer"
+          test -x "$aapt"
           mapfile -t apks < <(find out -maxdepth 1 -type f -name '*.apk' -print | sort)
           [ "${#apks[@]}" -eq 4 ] || { echo "::error::expected four Android APKs, found ${#apks[@]}"; exit 1; }
           for apk in "${apks[@]}"; do
             "$apksigner" verify --verbose --print-certs "$apk"
             app_id="$("$apkanalyzer" manifest application-id "$apk")"
-            app_label="$("$apkanalyzer" manifest application-label "$apk")"
+            app_label="$("$aapt" dump badging "$apk" | sed -n "s/^application-label:\u0027\\(.*\\)\u0027$/\\1/p" | head -n 1)"
             version_name="$("$apkanalyzer" manifest version-name "$apk")"
             version_code="$("$apkanalyzer" manifest version-code "$apk")"
             min_sdk="$("$apkanalyzer" manifest min-sdk "$apk")"
@@ -344,7 +346,14 @@ jobs:
             [ "$app_id" = "kenzo.app.mozillavpn" ] || { echo "::error::unexpected application ID in $apk: $app_id"; exit 1; }
             [ "$app_label" = "MozillaVPN" ] || { echo "::error::unexpected application label in $apk: $app_label"; exit 1; }
             [ "$version_name" = "1.0.25" ] || { echo "::error::unexpected version name in $apk: $version_name"; exit 1; }
-            [ "$version_code" = "286" ] || { echo "::error::unexpected version code in $apk: $version_code"; exit 1; }
+            case "$apk" in
+              *Android-armeabi-v7a.apk) expected_version_code=1286 ;;
+              *Android-arm64-v8a.apk) expected_version_code=2286 ;;
+              *Android-x86_64.apk) expected_version_code=4286 ;;
+              *Android-universal.apk) expected_version_code=286 ;;
+              *) echo "::error::unknown Android APK output: $apk"; exit 1 ;;
+            esac
+            [ "$version_code" = "$expected_version_code" ] || { echo "::error::unexpected version code in $apk: expected $expected_version_code, got $version_code"; exit 1; }
             [ "$min_sdk" = "24" ] || { echo "::error::unexpected minimum SDK in $apk: $min_sdk"; exit 1; }
             echo "Verified $apk: appId=$app_id version=$version_name code=$version_code minSdk=$min_sdk targetSdk=$target_sdk"
           done
@@ -371,7 +380,7 @@ jobs:
     needs: [test, release-init]
     permissions:
       contents: write
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux'))
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux')) && !contains(github.event.head_commit.message, '[android-macos-only]')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -412,7 +421,7 @@ jobs:
     needs: [test, release-init]
     permissions:
       contents: write
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux'))
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux')) && !contains(github.event.head_commit.message, '[android-macos-only]')
     strategy:
       matrix:
         include:

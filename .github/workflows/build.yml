@@ -24,9 +24,9 @@ on:
     # runs nothing; GitHub does not apply this filter to tags, so a release
     # always builds.
     # Executable relay examples under docs/relay still run the checks.
-    paths-ignore: ['**.md', 'docs/images/**', 'docs/screenshots/**', 'docs/readme/**', 'LICENSE']
+    paths-ignore: ['**.md', 'docs/images/**', 'docs/screenshots/**', 'docs/readme/**', 'LICENSE', '.github/workflows/docker.yml']
   pull_request:
-    paths-ignore: ['**.md', 'docs/images/**', 'docs/screenshots/**', 'docs/readme/**', 'LICENSE']
+    paths-ignore: ['**.md', 'docs/images/**', 'docs/screenshots/**', 'docs/readme/**', 'LICENSE', '.github/workflows/docker.yml']
   workflow_dispatch:
 
 permissions:
@@ -132,14 +132,18 @@ jobs:
           version='${{ needs.test.outputs.version }}'
           tag="v$version"
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "::error::release $tag already exists; refusing to overwrite it"
-            exit 1
+          if draft_state="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [[ "$draft_state" != "true" ]]; then
+              echo "::error::release $tag already exists and is not a draft; refusing to overwrite it"
+              exit 1
+            fi
+            echo "Reusing existing draft release $tag"
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "MozillaVPN $version" \
+              --notes "Build in progress."
           fi
-          gh release create "$tag" --draft --target "$GITHUB_SHA" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "MozillaVPN $version" \
-            --notes "Build in progress."
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   windows:
@@ -200,9 +204,14 @@ jobs:
           RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
         shell: pwsh
         run: |
+          $existing = @(gh release view "$env:RELEASE_TAG" --json assets --jq '.assets[].name' --repo "$env:GITHUB_REPOSITORY")
           Get-ChildItem out | ForEach-Object {
-            gh release upload "$env:RELEASE_TAG" $_.FullName --repo "$env:GITHUB_REPOSITORY"
-            if ($LASTEXITCODE -ne 0) { throw 'Windows release asset upload failed' }
+            if ($existing -contains $_.Name) {
+              Write-Host "Skipping existing asset $($_.Name)"
+            } else {
+              gh release upload "$env:RELEASE_TAG" $_.FullName --repo "$env:GITHUB_REPOSITORY"
+              if ($LASTEXITCODE -ne 0) { throw 'Windows release asset upload failed' }
+            }
           }
 
   android:
@@ -234,15 +243,18 @@ jobs:
           go install "golang.org/x/mobile/cmd/gomobile@$GOMOBILE_VERSION" "golang.org/x/mobile/cmd/gobind@$GOMOBILE_VERSION"
       - name: Release key
         env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE: ${{ secrets.KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
-            echo "::error::a MozillaVPN release requires ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD"
+          if [ -z "$KEYSTORE" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Android signing requires KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD (legacy ANDROID_KEYSTORE_* fallback is supported)"
             exit 1
           fi
           printf '%s' "$KEYSTORE" | base64 -d > app/android/release.jks
-          printf 'storeFile=../release.jks\nstorePassword=%s\nkeyAlias=release\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > app/android/key.properties
+          keytool -list -keystore app/android/release.jks -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          printf 'storeFile=../release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > app/android/key.properties
       # The optional build profile, when this repository has the secrets for
       # one; without them this does nothing and the ordinary client is built.
       # The WARP engine for this platform, pinned (.github/actions/warp-engine).
@@ -344,7 +356,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
-        run: gh release upload "$RELEASE_TAG" out/* --repo "$GITHUB_REPOSITORY"
+        run: |
+          existing="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' --repo "$GITHUB_REPOSITORY")"
+          for file in out/*; do
+            name="$(basename "$file")"
+            if grep -Fxq "$name" <<< "$existing"; then
+              echo "Skipping existing asset $name"
+              continue
+            fi
+            gh release upload "$RELEASE_TAG" "$file" --repo "$GITHUB_REPOSITORY"
+          done
 
   linux:
     needs: [test, release-init]
@@ -376,7 +397,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
-        run: gh release upload "$RELEASE_TAG" dist/arman-vpn-core-linux-*.tar.gz --repo "$GITHUB_REPOSITORY"
+        run: |
+          existing="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' --repo "$GITHUB_REPOSITORY")"
+          for file in dist/arman-vpn-core-linux-*.tar.gz; do
+            name="$(basename "$file")"
+            if grep -Fxq "$name" <<< "$existing"; then
+              echo "Skipping existing asset $name"
+              continue
+            fi
+            gh release upload "$RELEASE_TAG" "$file" --repo "$GITHUB_REPOSITORY"
+          done
 
   linux-desktop:
     needs: [test, release-init]
@@ -509,7 +539,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
-        run: gh release upload "$RELEASE_TAG" out/* --repo "$GITHUB_REPOSITORY"
+        run: |
+          existing="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' --repo "$GITHUB_REPOSITORY")"
+          for file in out/*; do
+            name="$(basename "$file")"
+            if grep -Fxq "$name" <<< "$existing"; then
+              echo "Skipping existing asset $name"
+              continue
+            fi
+            gh release upload "$RELEASE_TAG" "$file" --repo "$GITHUB_REPOSITORY"
+          done
 
   macos:
     needs: [test, release-init]
@@ -611,7 +650,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
-        run: gh release upload "$RELEASE_TAG" out/* --repo "$GITHUB_REPOSITORY"
+        run: |
+          existing="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' --repo "$GITHUB_REPOSITORY")"
+          for file in out/*; do
+            name="$(basename "$file")"
+            if grep -Fxq "$name" <<< "$existing"; then
+              echo "Skipping existing asset $name"
+              continue
+            fi
+            gh release upload "$RELEASE_TAG" "$file" --repo "$GITHUB_REPOSITORY"
+          done
 
   release:
     needs: [test, release-init, windows, android, linux, linux-desktop, macos]

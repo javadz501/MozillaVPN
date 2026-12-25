@@ -1,4 +1,5 @@
 # Pushes to the MozillaVPN branch run tests and build all supported platforms.
+# [android-macos-only] Reuse the already uploaded Linux and Windows assets in the draft release.
 # The workflow creates a draft v<version> release, uploads each platform's
 # assets directly to it, then signs checksums and publishes the release.
 # main is reserved for upstream synchronization and is not a build branch.

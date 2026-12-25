@@ -13,7 +13,7 @@ on:
   push:
     branches: [MozillaVPN]
     tags: ['v*']
-    paths-ignore: ['**.md', 'docs/images/**', 'docs/screenshots/**', 'docs/readme/**', 'LICENSE', '.github/workflows/build.yml']
+    paths-ignore: ['**.md', 'docs/images/**', 'docs/screenshots/**', 'docs/readme/**', 'LICENSE', '.github/workflows/build.yml', 'scripts/build-linux-arch-package.sh']
   workflow_dispatch:
     inputs:
       push:

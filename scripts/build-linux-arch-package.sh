@@ -17,6 +17,7 @@ archive="$root/dist/MozillaVPN-$version-Linux-amd64.tar.gz"
 command -v docker >/dev/null 2>&1 || { echo "Docker is required to build the Arch package" >&2; exit 1; }
 
 work="$(mktemp -d)"
+chmod 0755 "$work"
 trap 'rm -rf "$work"' EXIT
 build="$work/build"
 mkdir -p "$build"
@@ -97,6 +98,9 @@ docker run --rm \
   -w /build \
   archlinux:base-devel \
   bash -euo pipefail -c '
+    host_uid="$(stat -c %u /build)"
+    host_gid="$(stat -c %g /build)"
+    trap "chown -R $host_uid:$host_gid /build/build 2>/dev/null || true" EXIT
     pacman -Syu --noconfirm --needed gtk3
     useradd --create-home builder
     chown -R builder:builder /build/build
@@ -111,8 +115,11 @@ docker run --rm \
         exit 1
       fi
     done
+    marker="$(bsdtar -xOf "$package" opt/arman-vpn/package)"
+    [ "$marker" = "archlinux" ] || { echo "unexpected package marker: $marker"; exit 1; }
     cp "$package" /build/MozillaVPN-Linux-x86_64.pkg.tar.zst
     chmod 0644 /build/MozillaVPN-Linux-x86_64.pkg.tar.zst
+    chown -R "$host_uid:$host_gid" /build/build
   '
 
 mkdir -p "$root/dist"

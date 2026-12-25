@@ -89,6 +89,17 @@ jobs:
         with:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.sum
+      - name: Validate release signing key
+        if: github.event_name != 'pull_request'
+        working-directory: core
+        env:
+          ARMAN_VPN_SIGNING_KEY: ${{ secrets.ARMAN_VPN_SIGNING_KEY || secrets.FIREFOX_VPN_SIGNING_KEY }}
+        run: |
+          if [ -z "$ARMAN_VPN_SIGNING_KEY" ]; then
+            echo "::error::Missing Actions secret ARMAN_VPN_SIGNING_KEY (FIREFOX_VPN_SIGNING_KEY is also accepted)."
+            exit 1
+          fi
+          go run ./tools/sign -public >/dev/null
       - name: Core
         working-directory: core
         run: |
@@ -186,7 +197,7 @@ jobs:
           # The key updates are signed with (scripts/signing-key.ps1): the
           # core and the TUN service take only updates it signed; without
           # it they take none.
-          ARMAN_VPN_SIGNING_KEY: ${{ secrets.FIREFOX_VPN_SIGNING_KEY }}
+          ARMAN_VPN_SIGNING_KEY: ${{ secrets.ARMAN_VPN_SIGNING_KEY || secrets.FIREFOX_VPN_SIGNING_KEY }}
           # The key the build profile is built with, when there is one.
           ARMAN_PROFILE_KEY: ${{ secrets.PROFILE_RELAY_KEY }}
         run: ./scripts/build-windows.ps1
@@ -351,12 +362,12 @@ jobs:
             target_sdk="$("$apkanalyzer" manifest target-sdk "$apk")"
             [ "$app_id" = "kenzo.app.mozillavpn" ] || { echo "::error::unexpected application ID in $apk: $app_id"; exit 1; }
             [ "$app_label" = "MozillaVPN" ] || { echo "::error::unexpected application label in $apk: $app_label"; exit 1; }
-            [ "$version_name" = "1.0.25" ] || { echo "::error::unexpected version name in $apk: $version_name"; exit 1; }
+            [ "$version_name" = "1.0.26" ] || { echo "::error::unexpected version name in $apk: $version_name"; exit 1; }
             case "$apk" in
-              *Android-armeabi-v7a.apk) expected_version_code=1286 ;;
-              *Android-arm64-v8a.apk) expected_version_code=2286 ;;
-              *Android-x86_64.apk) expected_version_code=4286 ;;
-              *Android-universal.apk) expected_version_code=286 ;;
+              *Android-armeabi-v7a.apk) expected_version_code=1287 ;;
+              *Android-arm64-v8a.apk) expected_version_code=2287 ;;
+              *Android-x86_64.apk) expected_version_code=4287 ;;
+              *Android-universal.apk) expected_version_code=287 ;;
               *) echo "::error::unknown Android APK output: $apk"; exit 1 ;;
             esac
             [ "$version_code" = "$expected_version_code" ] || { echo "::error::unexpected version code in $apk: expected $expected_version_code, got $version_code"; exit 1; }
@@ -498,7 +509,7 @@ jobs:
         env:
           # The key updates are signed with: the core and the TUN service
           # take only updates it signed; without it they take none.
-          ARMAN_VPN_SIGNING_KEY: ${{ secrets.FIREFOX_VPN_SIGNING_KEY }}
+          ARMAN_VPN_SIGNING_KEY: ${{ secrets.ARMAN_VPN_SIGNING_KEY || secrets.FIREFOX_VPN_SIGNING_KEY }}
           # The key the build profile is built with, when there is one.
           ARMAN_PROFILE_KEY: ${{ secrets.PROFILE_RELAY_KEY }}
         run: bash scripts/build-linux.sh
@@ -639,7 +650,7 @@ jobs:
         env:
           # The key updates are signed with: the core and the TUN service
           # take only updates it signed; without it they take none.
-          ARMAN_VPN_SIGNING_KEY: ${{ secrets.FIREFOX_VPN_SIGNING_KEY }}
+          ARMAN_VPN_SIGNING_KEY: ${{ secrets.ARMAN_VPN_SIGNING_KEY || secrets.FIREFOX_VPN_SIGNING_KEY }}
           # The key the build profile is built with, when there is one.
           ARMAN_PROFILE_KEY: ${{ secrets.PROFILE_RELAY_KEY }}
         run: bash scripts/build-macos.sh
@@ -752,10 +763,10 @@ jobs:
       - name: Sign the checksums
         working-directory: core
         env:
-          ARMAN_VPN_SIGNING_KEY: ${{ secrets.FIREFOX_VPN_SIGNING_KEY }}
+          ARMAN_VPN_SIGNING_KEY: ${{ secrets.ARMAN_VPN_SIGNING_KEY || secrets.FIREFOX_VPN_SIGNING_KEY }}
         run: |
           if [ -z "$ARMAN_VPN_SIGNING_KEY" ]; then
-            echo "::error::no release key (the secret ARMAN_VPN_SIGNING_KEY): the apps could not install this release"
+            echo "::error::no release signing key: set Actions secret ARMAN_VPN_SIGNING_KEY or FIREFOX_VPN_SIGNING_KEY"
             exit 1
           fi
           go run ./tools/sign ../release/SHA256SUMS.txt

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the Linux app's .deb and .rpm from the archive scripts/build-linux.sh
-# made for this machine's processor: dist/Arman-VPN-<version>-Linux-<arch>.tar.gz
-# becomes dist/Arman-VPN-<version>-Linux-<amd64|arm64>.deb and
-# dist/Arman-VPN-<version>-Linux-<x86_64|aarch64>.rpm, each named as its
+# made for this machine's processor: dist/MozillaVPN-<version>-Linux-<arch>.tar.gz
+# becomes dist/MozillaVPN-<version>-Linux-<amd64|arm64>.deb and
+# dist/MozillaVPN-<version>-Linux-<x86_64|aarch64>.rpm, each named as its
 # family names processors.
 #
 # Both install the archive's arman-vpn folder in /opt/arman-vpn, with
@@ -26,7 +26,7 @@ case "$(uname -m)" in
   aarch64 | arm64) arch=arm64 rpm_arch=aarch64 ;;
   *) echo "no Linux build for $(uname -m)" >&2; exit 1 ;;
 esac
-archive="$root/dist/Arman-VPN-$version-Linux-$arch.tar.gz"
+archive="$root/dist/MozillaVPN-$version-Linux-$arch.tar.gz"
 [ -f "$archive" ] || { echo "$archive is missing: run scripts/build-linux.sh first" >&2; exit 1; }
 
 work="$(mktemp -d)"
@@ -92,9 +92,9 @@ platform: linux
 version: $version
 section: net
 priority: optional
-maintainer: Arman VPN <33343170+armanlife@users.noreply.github.com>
-vendor: Arman VPN
-homepage: https://github.com/armanlife/arman-vpn-client
+maintainer: MozillaVPN
+vendor: MozillaVPN
+homepage: https://github.com/javadz501/MozillaVPN
 license: GPL-3.0-only
 description: |-
   Free VPN client through Mozilla's servers.
@@ -131,8 +131,8 @@ EOF
 mkdir -p "$root/dist"
 config deb >"$work/deb.yaml"
 config rpm >"$work/rpm.yaml"
-deb="$root/dist/Arman-VPN-$version-Linux-$arch.deb"
-rpm="$root/dist/Arman-VPN-$version-Linux-$rpm_arch.rpm"
+deb="$root/dist/MozillaVPN-$version-Linux-$arch.deb"
+rpm="$root/dist/MozillaVPN-$version-Linux-$rpm_arch.rpm"
 "$nfpm" package --config "$work/deb.yaml" --packager deb --target "$deb"
 "$nfpm" package --config "$work/rpm.yaml" --packager rpm --target "$rpm"
 echo "Built $deb ($(du -h "$deb" | cut -f1)) and $rpm ($(du -h "$rpm" | cut -f1))"

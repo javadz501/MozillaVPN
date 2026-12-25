@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "Arman VPN",
+  "appTitle": "MozillaVPN",
   "navOverview": "Overview",
   "navAccounts": "Accounts",
   "navSettings": "Settings",
@@ -788,7 +788,7 @@
       }
     }
   },
-  "updateDeniedMac": "macOS didn't let the app update itself to version {version}. Allow Arman VPN in System Settings › Privacy & Security › App Management, or download the new version.",
+  "updateDeniedMac": "macOS didn't let the app update itself to version {version}. Allow MozillaVPN in System Settings › Privacy & Security › App Management, or download the new version.",
   "@updateDeniedMac": {
     "placeholders": {
       "version": {
@@ -1039,7 +1039,7 @@
   "tunMissing": "The TUN service isn't installed.",
   "tunOutdated": "The TUN service is older than this app. Install it again to use TUN mode.",
   "tunAppOutdated": "The TUN service is newer than this app. Update the app to use TUN mode.",
-  "tunBusy": "Another copy of Arman VPN is using TUN mode.",
+  "tunBusy": "Another copy of MozillaVPN is using TUN mode.",
   "tunNoDriver": "The system's TUN driver isn't available. Restart the computer and try again.",
   "tunInstall": "Install",
   "tunInstallAgain": "Install again",
@@ -1047,11 +1047,11 @@
   "removeTunService": "Remove the TUN service",
   "removeTunServiceHint": "Removes the system service that TUN mode uses. Choosing TUN again installs it again.",
   "tunServiceRemoved": "The TUN service was removed.",
-  "tunInstallPrompt": "Arman VPN wants to install the service for TUN mode.",
+  "tunInstallPrompt": "MozillaVPN wants to install the service for TUN mode.",
   "@tunInstallPrompt": {
     "description": "macOS: the reason its administrator password prompt shows when the app installs the TUN mode's service."
   },
-  "tunRemovePrompt": "Arman VPN wants to remove the service for TUN mode.",
+  "tunRemovePrompt": "MozillaVPN wants to remove the service for TUN mode.",
   "@tunRemovePrompt": {
     "description": "macOS: the reason its administrator password prompt shows when the app removes the TUN mode's service while the service does not run."
   },

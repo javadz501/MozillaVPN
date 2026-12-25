@@ -153,7 +153,7 @@ jobs:
       contents: write
     # Built unless the repository variable PLATFORMS (Settings, Secrets and
     # variables, Actions, Variables) is set and leaves it out, e.g. "linux".
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'windows')) && !contains(github.event.head_commit.message, '[android-macos-only]')
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'windows'))
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -196,8 +196,8 @@ jobs:
         run: |
           $v = '${{ needs.test.outputs.version }}'
           New-Item -ItemType Directory out | Out-Null
-          Move-Item "dist/Arman-VPN-$v-Windows-x64.zip" out/Arman-VPN-Windows-x64.zip
-          Move-Item "dist/Arman-VPN-$v-Windows-Setup-x64.exe" out/Arman-VPN-Windows-Setup-x64.exe
+          Move-Item "dist/MozillaVPN-$v-Windows-x64.zip" out/MozillaVPN-Windows-x64.zip
+          Move-Item "dist/MozillaVPN-$v-Windows-Setup-x64.exe" out/MozillaVPN-Windows-Setup-x64.exe
       - name: Publish Windows release assets
         if: needs.release-init.result == 'success'
         env:
@@ -321,10 +321,10 @@ jobs:
           mkdir -p ../out
           flutter build apk --release --split-per-abi --dart-define=APP_VERSION=$v
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "../out/Arman-VPN-Android-$abi.apk"
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "../out/MozillaVPN-Android-$abi.apk"
           done
           flutter build apk --release --dart-define=APP_VERSION=$v
-          cp build/app/outputs/flutter-apk/app-release.apk ../out/Arman-VPN-Android-universal.apk
+          cp build/app/outputs/flutter-apk/app-release.apk ../out/MozillaVPN-Android-universal.apk
       - name: Verify Android release APKs
         run: |
           set -euo pipefail
@@ -387,7 +387,7 @@ jobs:
     needs: [test, release-init]
     permissions:
       contents: write
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux')) && !contains(github.event.head_commit.message, '[android-macos-only]')
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -428,7 +428,7 @@ jobs:
     needs: [test, release-init]
     permissions:
       contents: write
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux')) && !contains(github.event.head_commit.message, '[android-macos-only]')
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux'))
     strategy:
       matrix:
         include:
@@ -546,10 +546,10 @@ jobs:
           mkdir out
           v="${{ needs.test.outputs.version }}"
           image_arch="${{ matrix.arch == 'amd64' && 'x86_64' || 'aarch64' }}"
-          mv "dist/Arman-VPN-$v-Linux-${{ matrix.arch }}.tar.gz" "out/Arman-VPN-Linux-${{ matrix.arch }}.tar.gz"
-          mv "dist/Arman-VPN-$v-Linux-$image_arch.AppImage" "out/Arman-VPN-Linux-$image_arch.AppImage"
-          mv "dist/Arman-VPN-$v-Linux-${{ matrix.arch }}.deb" "out/Arman-VPN-Linux-${{ matrix.arch }}.deb"
-          mv "dist/Arman-VPN-$v-Linux-$image_arch.rpm" "out/Arman-VPN-Linux-$image_arch.rpm"
+          mv "dist/MozillaVPN-$v-Linux-${{ matrix.arch }}.tar.gz" "out/MozillaVPN-Linux-${{ matrix.arch }}.tar.gz"
+          mv "dist/MozillaVPN-$v-Linux-$image_arch.AppImage" "out/MozillaVPN-Linux-$image_arch.AppImage"
+          mv "dist/MozillaVPN-$v-Linux-${{ matrix.arch }}.deb" "out/MozillaVPN-Linux-${{ matrix.arch }}.deb"
+          mv "dist/MozillaVPN-$v-Linux-$image_arch.rpm" "out/MozillaVPN-Linux-$image_arch.rpm"
       - name: Publish Linux desktop release assets
         if: needs.release-init.result == 'success'
         env:
@@ -659,8 +659,8 @@ jobs:
       - name: Release name
         run: |
           mkdir out
-          mv "dist/Arman-VPN-${{ needs.test.outputs.version }}-macOS.dmg" out/Arman-VPN-macOS.dmg
-          mv "dist/Arman-VPN-${{ needs.test.outputs.version }}-macOS.tar.gz" out/Arman-VPN-macOS.tar.gz
+          mv "dist/MozillaVPN-${{ needs.test.outputs.version }}-macOS.dmg" out/MozillaVPN-macOS.dmg
+          mv "dist/MozillaVPN-${{ needs.test.outputs.version }}-macOS.tar.gz" out/MozillaVPN-macOS.tar.gz
       - name: Publish macOS release assets
         if: needs.release-init.result == 'success'
         env:
@@ -699,6 +699,8 @@ jobs:
         run: |
           mkdir -p release
           gh release download "$RELEASE_TAG" --dir release --repo "$GITHUB_REPOSITORY"
+          # Remove app packages from the previous ArmanVPN naming scheme; the new build uploads MozillaVPN names.
+          rm -f release/Arman-VPN-* release/Firefox-VPN-*
       # The files keep their fixed names only. Releases up to 1.0.22 also
       # carried versioned copies (Arman-VPN-<version>-*) and the names
       # before 1.0.9 (Firefox-VPN-*) for the apps of 1.0.14 and earlier,
@@ -755,7 +757,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ steps.bridge.outputs.bridge }}" = true ]; then
-            echo "This pre-release only brings the apps of version 1.0.14 and earlier up to date, under the file names they look for. To download Arman VPN, take the [latest release](https://github.com/$GITHUB_REPOSITORY/releases/latest)." > notes.md
+            echo "This pre-release only brings the apps of version 1.0.14 and earlier up to date, under the file names they look for. To download MozillaVPN, take the [latest release](https://github.com/$GITHUB_REPOSITORY/releases/latest)." > notes.md
             pre=--prerelease
           else
             bash scripts/release-notes.sh > notes.md

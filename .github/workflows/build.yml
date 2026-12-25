@@ -1,6 +1,7 @@
 # Pushes to the MozillaVPN branch run tests and build all supported platforms.
 # The workflow creates a draft v<version> release, uploads each platform's
-# assets directly to it, then signs checksums and publishes the release.
+# assets directly to it, then publishes unsigned checksums. Builds without the
+# optional update-signing key do not receive automatic app or TUN updates.
 # main is reserved for upstream synchronization and is not a build branch.
 # The resulting v<version> tag also builds the Linux core container image
 # (.github/workflows/docker.yml).
@@ -89,17 +90,6 @@ jobs:
         with:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.sum
-      - name: Validate release signing key
-        if: github.event_name != 'pull_request'
-        working-directory: core
-        env:
-          ARMAN_VPN_SIGNING_KEY: ${{ secrets.ARMAN_VPN_SIGNING_KEY || secrets.FIREFOX_VPN_SIGNING_KEY }}
-        run: |
-          if [ -z "$ARMAN_VPN_SIGNING_KEY" ]; then
-            echo "::error::Missing Actions secret ARMAN_VPN_SIGNING_KEY (FIREFOX_VPN_SIGNING_KEY is also accepted)."
-            exit 1
-          fi
-          go run ./tools/sign -public >/dev/null
       - name: Core
         working-directory: core
         run: |
@@ -161,9 +151,9 @@ jobs:
     needs: [test, release-init]
     permissions:
       contents: write
-    # Built unless the repository variable PLATFORMS (Settings, Secrets and
     # variables, Actions, Variables) is set and leaves it out, e.g. "linux".
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'windows'))
+    # All supported desktop and mobile platforms are built for each release.
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -229,7 +219,7 @@ jobs:
     needs: [test, release-init]
     permissions:
       contents: write
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'android'))
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -397,7 +387,7 @@ jobs:
     needs: [test, release-init]
     permissions:
       contents: write
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux'))
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -438,7 +428,7 @@ jobs:
     needs: [test, release-init]
     permissions:
       contents: write
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'linux'))
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN')
     strategy:
       matrix:
         include:
@@ -580,7 +570,7 @@ jobs:
     needs: [test, release-init]
     permissions:
       contents: write
-    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN') && (vars.PLATFORMS == '' || contains(vars.PLATFORMS, 'macos'))
+    if: (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/MozillaVPN')
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
@@ -689,7 +679,6 @@ jobs:
 
   release:
     needs: [test, release-init, windows, android, linux, linux-desktop, macos]
-    # A platform left out by PLATFORMS is skipped, not failed: the release
     # goes on with the rest. One that failed or was cancelled (no runner
     # took it) holds the release back: re-running it publishes it whole.
     if: needs.release-init.result == 'success' && !failure() && !cancelled() && !contains(needs.*.result, 'cancelled')
@@ -758,16 +747,16 @@ jobs:
           sha256sum * > SHA256SUMS.txt
           printf '# MozillaVPN version: %s\n' "${{ needs.test.outputs.version }}" >> SHA256SUMS.txt
           cat SHA256SUMS.txt
-      # The Windows app installs a new version only when the release key
-      # signed this list (core/internal/update): SHA256SUMS.txt.sig.
+      # Without the optional key, builds contain no trusted update public key;
+      # the release is still published with checksums for manual verification.
       - name: Sign the checksums
         working-directory: core
         env:
           ARMAN_VPN_SIGNING_KEY: ${{ secrets.ARMAN_VPN_SIGNING_KEY || secrets.FIREFOX_VPN_SIGNING_KEY }}
         run: |
           if [ -z "$ARMAN_VPN_SIGNING_KEY" ]; then
-            echo "::error::no release signing key: set Actions secret ARMAN_VPN_SIGNING_KEY or FIREFOX_VPN_SIGNING_KEY"
-            exit 1
+            echo "::warning::no release signing key; publishing checksums without an update signature"
+            exit 0
           fi
           go run ./tools/sign ../release/SHA256SUMS.txt
       # The notes are the README's download table only, linking to the
@@ -784,7 +773,11 @@ jobs:
             bash scripts/release-notes.sh > notes.md
             pre=
           fi
-          gh release upload "${{ needs.release-init.outputs.tag }}" release/SHA256SUMS.txt release/SHA256SUMS.txt.sig --repo "$GITHUB_REPOSITORY"
+          if [ -f release/SHA256SUMS.txt.sig ]; then
+            gh release upload "${{ needs.release-init.outputs.tag }}" release/SHA256SUMS.txt release/SHA256SUMS.txt.sig --repo "$GITHUB_REPOSITORY"
+          else
+            gh release upload "${{ needs.release-init.outputs.tag }}" release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
+          fi
           gh release edit "${{ needs.release-init.outputs.tag }}" $pre --draft=false \
             --repo "$GITHUB_REPOSITORY" \
             --title "MozillaVPN ${{ needs.test.outputs.version }}" \

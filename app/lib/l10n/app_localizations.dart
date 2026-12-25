@@ -123,7 +123,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
-  /// **'Arman VPN'**
+  /// **'MozillaVPN'**
   String get appTitle;
 
   /// No description provided for @navOverview.
@@ -2361,7 +2361,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateDeniedMac.
   ///
   /// In en, this message translates to:
-  /// **'macOS didn\'t let the app update itself to version {version}. Allow Arman VPN in System Settings › Privacy & Security › App Management, or download the new version.'**
+  /// **'macOS didn\'t let the app update itself to version {version}. Allow MozillaVPN in System Settings › Privacy & Security › App Management, or download the new version.'**
   String updateDeniedMac(String version);
 
   /// No description provided for @repoNotSet.
@@ -3039,7 +3039,7 @@ abstract class AppLocalizations {
   /// No description provided for @tunBusy.
   ///
   /// In en, this message translates to:
-  /// **'Another copy of Arman VPN is using TUN mode.'**
+  /// **'Another copy of MozillaVPN is using TUN mode.'**
   String get tunBusy;
 
   /// No description provided for @tunNoDriver.
@@ -3087,13 +3087,13 @@ abstract class AppLocalizations {
   /// macOS: the reason its administrator password prompt shows when the app installs the TUN mode's service.
   ///
   /// In en, this message translates to:
-  /// **'Arman VPN wants to install the service for TUN mode.'**
+  /// **'MozillaVPN wants to install the service for TUN mode.'**
   String get tunInstallPrompt;
 
   /// macOS: the reason its administrator password prompt shows when the app removes the TUN mode's service while the service does not run.
   ///
   /// In en, this message translates to:
-  /// **'Arman VPN wants to remove the service for TUN mode.'**
+  /// **'MozillaVPN wants to remove the service for TUN mode.'**
   String get tunRemovePrompt;
 
   /// No description provided for @tunRemoveFailed.

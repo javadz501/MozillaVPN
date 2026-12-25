@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Linux app's AppImage from the archive scripts/build-linux.sh
-# made for this machine's processor: dist/Arman-VPN-<version>-Linux-<arch>.tar.gz
-# becomes dist/Arman-VPN-<version>-Linux-<x86_64|aarch64>.AppImage, one file
+# made for this machine's processor: dist/MozillaVPN-<version>-Linux-<arch>.tar.gz
+# becomes dist/MozillaVPN-<version>-Linux-<x86_64|aarch64>.AppImage, one file
 # that runs where it is put, without installing.
 #
 # The AppImage holds the same arman-vpn folder as the archive, so the app
@@ -33,9 +33,9 @@ case "$(uname -m)" in
   aarch64 | arm64) arch=arm64 image_arch=aarch64 ;;
   *) echo "no Linux build for $(uname -m)" >&2; exit 1 ;;
 esac
-archive="$root/dist/Arman-VPN-$version-Linux-$arch.tar.gz"
+archive="$root/dist/MozillaVPN-$version-Linux-$arch.tar.gz"
 [ -f "$archive" ] || { echo "$archive is missing: run scripts/build-linux.sh first" >&2; exit 1; }
-out="$root/dist/Arman-VPN-$version-Linux-$image_arch.AppImage"
+out="$root/dist/MozillaVPN-$version-Linux-$image_arch.AppImage"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

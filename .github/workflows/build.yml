@@ -692,6 +692,19 @@ jobs:
         with:
           go-version-file: core/go.mod
           cache-dependency-path: core/go.sum
+      - name: Remove legacy ArmanVPN asset names
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release-init.outputs.tag }}
+        run: |
+          existing="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' --repo "$GITHUB_REPOSITORY")"
+          while IFS= read -r name; do
+            case "$name" in
+              Arman-VPN-*|Firefox-VPN-*)
+                gh release delete-asset "$RELEASE_TAG" "$name" --yes --repo "$GITHUB_REPOSITORY"
+                ;;
+            esac
+          done <<< "$existing"
       - name: Download release assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -699,8 +712,6 @@ jobs:
         run: |
           mkdir -p release
           gh release download "$RELEASE_TAG" --dir release --repo "$GITHUB_REPOSITORY"
-          # Remove app packages from the previous ArmanVPN naming scheme; the new build uploads MozillaVPN names.
-          rm -f release/Arman-VPN-* release/Firefox-VPN-*
       # The files keep their fixed names only. Releases up to 1.0.22 also
       # carried versioned copies (Arman-VPN-<version>-*) and the names
       # before 1.0.9 (Firefox-VPN-*) for the apps of 1.0.14 and earlier,

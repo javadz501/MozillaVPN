@@ -86,10 +86,12 @@ String latestLink(String url) {
     r'^(https://github\.com/[^/]+/[^/]+/releases)/download/[^/]+/([^/?#]+)$',
   ).firstMatch(url);
   if (match == null) return url;
-  final file = match[2]!.replaceFirst(
-    RegExp(r'^(?:Arman-VPN|MozillaVPN)-\d+\.\d+\.\d+-'),
-    'MozillaVPN-',
-  );
+  final file = match[2]!
+      .replaceFirst(
+        RegExp(r'^(?:Arman-VPN|MozillaVPN)-\d+\.\d+\.\d+-'),
+        'MozillaVPN-',
+      )
+      .replaceFirst(RegExp(r'^Arman-VPN-'), 'MozillaVPN-');
   return '${match[1]}/latest/download/$file';
 }
 

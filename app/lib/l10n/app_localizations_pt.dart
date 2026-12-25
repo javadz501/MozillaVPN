@@ -10,7 +10,7 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
-  String get appTitle => 'Arman VPN';
+  String get appTitle => 'MozillaVPN';
 
   @override
   String get navOverview => 'Visão geral';
@@ -1309,7 +1309,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String updateDeniedMac(String version) {
-    return 'O macOS não deixou o app se atualizar para a versão $version. Permita o Arman VPN em System Settings › Privacy & Security › App Management, ou baixe a nova versão.';
+    return 'O macOS não deixou o app se atualizar para a versão $version. Permita o MozillaVPN em System Settings › Privacy & Security › App Management, ou baixe a nova versão.';
   }
 
   @override
@@ -1758,7 +1758,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'O serviço TUN é mais novo que este app. Atualize o app para usar o modo TUN.';
 
   @override
-  String get tunBusy => 'Outra cópia do Arman VPN está usando o modo TUN.';
+  String get tunBusy => 'Outra cópia do MozillaVPN está usando o modo TUN.';
 
   @override
   String get tunNoDriver =>
@@ -1785,11 +1785,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tunInstallPrompt =>
-      'O Arman VPN quer instalar o serviço do modo TUN.';
+      'O MozillaVPN quer instalar o serviço do modo TUN.';
 
   @override
   String get tunRemovePrompt =>
-      'O Arman VPN quer remover o serviço do modo TUN.';
+      'O MozillaVPN quer remover o serviço do modo TUN.';
 
   @override
   String tunRemoveFailed(String error) {

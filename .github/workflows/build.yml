@@ -352,12 +352,14 @@ jobs:
             target_sdk="$("$apkanalyzer" manifest target-sdk "$apk")"
             [ "$app_id" = "kenzo.app.mozillavpn" ] || { echo "::error::unexpected application ID in $apk: $app_id"; exit 1; }
             [ "$app_label" = "MozillaVPN" ] || { echo "::error::unexpected application label in $apk: $app_label"; exit 1; }
-            [ "$version_name" = "1.0.26" ] || { echo "::error::unexpected version name in $apk: $version_name"; exit 1; }
+            [ "$version_name" = "${{ needs.test.outputs.version }}" ] || { echo "::error::unexpected version name in $apk: $version_name"; exit 1; }
+            version_code_base="$(awk '/^version:/ { value=$2; sub(/^.*[+]/, "", value); print value; exit }' app/pubspec.yaml)"
+            [ -n "$version_code_base" ] || { echo "::error::could not read Android version code from app/pubspec.yaml"; exit 1; }
             case "$apk" in
-              *Android-armeabi-v7a.apk) expected_version_code=1287 ;;
-              *Android-arm64-v8a.apk) expected_version_code=2287 ;;
-              *Android-x86_64.apk) expected_version_code=4287 ;;
-              *Android-universal.apk) expected_version_code=287 ;;
+              *Android-armeabi-v7a.apk) expected_version_code=$((version_code_base + 1000)) ;;
+              *Android-arm64-v8a.apk) expected_version_code=$((version_code_base + 2000)) ;;
+              *Android-x86_64.apk) expected_version_code=$((version_code_base + 4000)) ;;
+              *Android-universal.apk) expected_version_code=$version_code_base ;;
               *) echo "::error::unknown Android APK output: $apk"; exit 1 ;;
             esac
             [ "$version_code" = "$expected_version_code" ] || { echo "::error::unexpected version code in $apk: expected $expected_version_code, got $version_code"; exit 1; }
@@ -541,6 +543,9 @@ jobs:
           rpm -qp --requires "$rpm" | grep -q 'libgtk-3.so.0'
           rpm -qlp "$rpm" | grep -qx /opt/arman-vpn/package
           [ "$(rpm -qp --queryformat '%{VERSION}' "$rpm")" = "$v" ]
+      - name: Arch Linux package
+        if: matrix.arch == 'amd64'
+        run: bash scripts/build-linux-arch-package.sh
       - name: Release name
         run: |
           mkdir out
@@ -550,6 +555,9 @@ jobs:
           mv "dist/MozillaVPN-$v-Linux-$image_arch.AppImage" "out/MozillaVPN-Linux-$image_arch.AppImage"
           mv "dist/MozillaVPN-$v-Linux-${{ matrix.arch }}.deb" "out/MozillaVPN-Linux-${{ matrix.arch }}.deb"
           mv "dist/MozillaVPN-$v-Linux-$image_arch.rpm" "out/MozillaVPN-Linux-$image_arch.rpm"
+      - name: Add Arch Linux release asset
+        if: matrix.arch == 'amd64'
+        run: cp dist/MozillaVPN-Linux-x86_64.pkg.tar.zst out/
       - name: Publish Linux desktop release assets
         if: needs.release-init.result == 'success'
         env:

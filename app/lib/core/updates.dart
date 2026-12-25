@@ -87,8 +87,8 @@ String latestLink(String url) {
   ).firstMatch(url);
   if (match == null) return url;
   final file = match[2]!.replaceFirst(
-    RegExp(r'^Arman-VPN-\d+\.\d+\.\d+-'),
-    'Arman-VPN-',
+    RegExp(r'^(?:Arman-VPN|MozillaVPN)-\d+\.\d+\.\d+-'),
+    'MozillaVPN-',
   );
   return '${match[1]}/latest/download/$file';
 }
@@ -101,12 +101,12 @@ String apkName(String abi) =>
 String windowsName({required bool installed}) =>
     installed ? 'Windows-Setup-x64.exe' : 'Windows-x64.zip';
 
-/// The file `Arman-VPN-[name]` in the release whose page is [releaseUrl]
+/// The file `MozillaVPN-[name]` in the release whose page is [releaseUrl]
 /// (".../releases/tag/v1.2.3"). Releases after 1.0.22 carry their files
 /// under these fixed names only.
 String releaseFileUrl(String releaseUrl, String name) =>
     '${releaseUrl.replaceFirst('/releases/tag/', '/releases/download/')}'
-    '/Arman-VPN-$name';
+    '/MozillaVPN-$name';
 
 /// The APK for processor [abi] in the release whose page is [releaseUrl].
 String apkUrl(String releaseUrl, String abi) =>

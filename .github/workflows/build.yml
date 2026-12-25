@@ -1,5 +1,4 @@
 # Pushes to the MozillaVPN branch run tests and build all supported platforms.
-# [android-macos-only] Reuse the already uploaded Linux and Windows assets in the draft release.
 # The workflow creates a draft v<version> release, uploads each platform's
 # assets directly to it, then signs checksums and publishes the release.
 # main is reserved for upstream synchronization and is not a build branch.
@@ -511,7 +510,7 @@ jobs:
       - name: AppImage contents
         working-directory: ${{ runner.temp }}
         run: |
-          image="$GITHUB_WORKSPACE/dist/Arman-VPN-${{ needs.test.outputs.version }}-Linux-${{ matrix.arch == 'amd64' && 'x86_64' || 'aarch64' }}.AppImage"
+          image="$GITHUB_WORKSPACE/dist/MozillaVPN-${{ needs.test.outputs.version }}-Linux-${{ matrix.arch == 'amd64' && 'x86_64' || 'aarch64' }}.AppImage"
           "$image" --appimage-extract >/dev/null
           got="$(squashfs-root/arman-vpn/core/arman-vpn-core -version)"
           test -x squashfs-root/AppRun -a -x squashfs-root/arman-vpn/arman-vpn -a -x squashfs-root/arman-vpn/core/arman-vpn-tun
@@ -526,8 +525,8 @@ jobs:
       - name: deb and rpm contents
         run: |
           v="${{ needs.test.outputs.version }}"
-          deb="$PWD/dist/Arman-VPN-$v-Linux-${{ matrix.arch }}.deb"
-          rpm="$PWD/dist/Arman-VPN-$v-Linux-${{ matrix.arch == 'amd64' && 'x86_64' || 'aarch64' }}.rpm"
+          deb="$PWD/dist/MozillaVPN-$v-Linux-${{ matrix.arch }}.deb"
+          rpm="$PWD/dist/MozillaVPN-$v-Linux-${{ matrix.arch == 'amd64' && 'x86_64' || 'aarch64' }}.rpm"
           sudo apt-get install -y -qq "$deb"
           [ "$(cat /opt/arman-vpn/package)" = deb ]
           [ "$(readlink /usr/bin/arman-vpn)" = /opt/arman-vpn/arman-vpn ]
